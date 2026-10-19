@@ -12,6 +12,15 @@
     }
     const targets = Array.from(container.querySelectorAll('.line-target'));
     let lines = [];
+    let renderFrame = 0;
+
+    function scheduleRender() {
+        if (renderFrame) return;
+        renderFrame = requestAnimationFrame(() => {
+            renderFrame = 0;
+            render();
+        });
+    }
 
     /* one number per rendered line box: each target contributes round(height / step) lines
        starting at its own top, and blank rows fill the gaps between blocks. Numbers share the
@@ -24,9 +33,10 @@
         /* keep the publications on the same line grid as the intro, whatever height the photo column adds */
         const pubs = container.querySelector('.publications-section'), firstT = targets.find(t => t.offsetParent !== null);
         if (pubs && firstT) {
-            pubs.style.marginTop = '0px';
-            const off = (pubs.getBoundingClientRect().top - firstT.getBoundingClientRect().top) % step;
-            if (off > 0.5 && step - off > 0.5) pubs.style.marginTop = (step - off) + 'px';
+            const currentMargin = parseFloat(pubs.style.marginTop) || 0;
+            const off = (pubs.getBoundingClientRect().top - firstT.getBoundingClientRect().top - currentMargin) % step;
+            const margin = off > 0.5 && step - off > 0.5 ? step - off : 0;
+            if (Math.abs(margin - currentMargin) > 0.5) pubs.style.marginTop = margin + 'px';
         }
         const tops = [];
         targets.forEach(t => {
@@ -72,12 +82,12 @@
         el.addEventListener('mouseleave', clear);
     });
 
-    window.renderGutter = render;
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(render).observe(container);
-    window.addEventListener('resize', render);
-    window.addEventListener('load', render);
-    if (document.fonts) document.fonts.ready.then(render);
-    render();
+    window.renderGutter = scheduleRender;
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(scheduleRender).observe(container);
+    window.addEventListener('resize', scheduleRender);
+    window.addEventListener('load', scheduleRender);
+    if (document.fonts) document.fonts.ready.then(scheduleRender);
+    scheduleRender();
 })();
 
 (function () {
@@ -185,20 +195,36 @@ window.Ink = (function () {
         wrap.insertBefore(host, label);
         host.appendChild(label);
         label.classList.add('horizon-label');
+        let lastWidth = -1, lastLabelWidth = -1;
         const build = () => {
-            host.querySelectorAll('svg').forEach(s => s.remove());
             const W = host.clientWidth, H = 24;
             const lab = host.querySelector('.horizon-label');
             const lw = lab.offsetWidth + 28, lx = 36;
-            const left = svg(lx, H, 'horizon-l'), right = svg(Math.max(10, W - lx - lw), H, 'horizon-r');
+            if (W === lastWidth && lw === lastLabelWidth) return;
+            lastWidth = W; lastLabelWidth = lw;
+            host.querySelectorAll('svg').forEach(s => s.remove());
+            const rw = Math.max(1, W - lx - lw);
+            const left = svg(lx, H, 'horizon-l'), right = svg(rw, H, 'horizon-r');
+            right.setAttribute('preserveAspectRatio', 'none');
             left.appendChild(path(smooth(jaggedPoints(lx, H, seed, { step: 9, amp: 2.6, dips: 0.2 })), 'ink'));
-            right.appendChild(path(smooth(jaggedPoints(W - lx - lw, H, seed + 7, { step: 16, amp: 2.2, dips: 0.06 })), 'ink'));
-            left.style.width = lx + 'px'; right.style.width = (W - lx - lw) + 'px';
+            right.appendChild(path(smooth(jaggedPoints(rw, H, seed + 7, { step: 16, amp: 2.2, dips: 0.06 })), 'ink'));
+            left.style.width = lx + 'px';
             host.insertBefore(left, lab); host.appendChild(right);
             if (!host.dataset.drawn) { host.querySelectorAll('path').forEach((p, i) => draw(p, 1800, 200 + i * 300)); host.dataset.drawn = 1; }
         };
+        let frame = 0;
+        const scheduleBuild = () => {
+            if (frame) return;
+            frame = requestAnimationFrame(() => { frame = 0; build(); });
+        };
         build();
-        let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(build, 150); });
+        if (typeof ResizeObserver !== 'undefined') {
+            const observer = new ResizeObserver(scheduleBuild);
+            observer.observe(host);
+            observer.observe(label);
+        }
+        window.addEventListener('resize', scheduleBuild);
+        if (document.fonts) document.fonts.ready.then(scheduleBuild);
         return host;
     }
 

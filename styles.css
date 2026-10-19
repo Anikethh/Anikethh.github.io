@@ -30,7 +30,7 @@ p { line-height: inherit; }
     gap: calc(var(--line-step) * 2);
 }
 .intro-section { display: flex; justify-content: space-between; align-items: flex-start; gap: clamp(2.4rem, 7vw, 4.2rem); }
-.intro-text { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--line-step); }
+.intro-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--line-step); }
 .intro-profile { flex: 0 0 clamp(220px, 28vw, 260px); display: flex; flex-direction: column; gap: 0.5rem; position: relative; }
 .profile-img { display: block; width: clamp(170px, 24vw, 200px); height: clamp(170px, 24vw, 200px); object-fit: cover; }
 h1, h2, h3 { font-size: 1em; font-weight: 600; color: var(--ink); }
@@ -41,6 +41,7 @@ h1, h2, h3 { font-size: 1em; font-weight: 600; color: var(--ink); }
 
 .profile-links { display: block; }
 .profile-links a { margin-right: 1rem; white-space: nowrap; }
+.profile-links .email-link { white-space: normal; overflow-wrap: anywhere; }
 a { color: inherit; }
 a:focus-visible, .profile-img:focus-visible { outline: 1px dashed var(--accent); outline-offset: 3px; }
 .profile-links a, .left-links a, .pub-btn, .advisor-link { color: var(--accent); }
@@ -77,6 +78,7 @@ a:focus-visible, .profile-img:focus-visible { outline: 1px dashed var(--accent);
 /* horizon divider */
 .horizon { display: flex; align-items: center; gap: 14px; }
 .horizon svg { height: 24px; flex: none; overflow: visible; }
+.horizon .horizon-r { flex: 1 1 0; min-width: 0; overflow: hidden; }
 .horizon-label { white-space: nowrap; font-weight: inherit; }
 
 .ink { fill: none; stroke: var(--line-ink); stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
